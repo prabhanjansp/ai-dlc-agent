@@ -8,3 +8,4 @@ export * from './development.agent.js';
 export * from './testing.agent.js';
 export * from './code-review.agent.js';
 export * from './pull-request.agent.js';
+export * from './documentation.agent.js';
