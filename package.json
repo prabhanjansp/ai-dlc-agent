@@ -1,0 +1,39 @@
+{
+  "name": "ai-dlc-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Supervised AI-DLC Development Agent Monorepo",
+  "packageManager": "pnpm@10.34.10",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/engines",
+      "esbuild",
+      "prisma",
+      "protobufjs"
+    ]
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "eslint \"packages/*/src/**/*.ts\" \"packages/*/test/**/*.ts\" \"infrastructure/scripts/**/*.ts\"",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "db:generate": "pnpm --filter @ai-dlc/database db:generate",
+    "db:migrate": "pnpm --filter @ai-dlc/database db:migrate",
+    "verify:env": "tsx infrastructure/scripts/verify-env.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.25.0",
+    "@types/node": "^22.15.0",
+    "@vitest/coverage-v8": "^3.2.0",
+    "eslint": "^9.25.0",
+    "tsx": "^4.19.4",
+    "turbo": "^2.5.0",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.31.0",
+    "vitest": "^3.2.0"
+  }
+}
