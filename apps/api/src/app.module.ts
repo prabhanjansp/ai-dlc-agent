@@ -1,0 +1,39 @@
+import { Module } from '@nestjs/common';
+import { HealthController } from './health/health.controller.js';
+import {
+  InMemoryIntakeQueue,
+  INTAKE_QUEUE_PORT
+} from './webhooks/intake-queue.port.js';
+import { JiraWebhookController } from './webhooks/jira-webhook.controller.js';
+import {
+  JIRA_WEBHOOK_CONFIG,
+  JiraWebhookService
+} from './webhooks/jira-webhook.service.js';
+import {
+  InMemoryWebhookDeliveryStore,
+  WEBHOOK_DELIVERY_STORE
+} from './webhooks/webhook-dedupe.store.js';
+
+@Module({
+  controllers: [HealthController, JiraWebhookController],
+  providers: [
+    JiraWebhookService,
+    {
+      provide: JIRA_WEBHOOK_CONFIG,
+      useFactory: () => ({
+        webhookSecret: process.env['JIRA_WEBHOOK_SECRET'] ?? '',
+        triggerLabel: process.env['JIRA_TRIGGER_LABEL'] ?? 'ai-dlc-ready',
+        triggerAssigneeAccountId: process.env['JIRA_BOT_ACCOUNT_ID']
+      })
+    },
+    {
+      provide: WEBHOOK_DELIVERY_STORE,
+      useClass: InMemoryWebhookDeliveryStore
+    },
+    {
+      provide: INTAKE_QUEUE_PORT,
+      useClass: InMemoryIntakeQueue
+    }
+  ]
+})
+export class AppModule {}

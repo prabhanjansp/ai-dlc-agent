@@ -159,7 +159,81 @@ ai-dlc-agent/
 
 ---
 
+## Local Setup, Running & Testing (Phase 1)
+
+### Prerequisites
+- **Node.js `>= 22 LTS`**
+- **`pnpm 10+`** (install globally via `npm install -g pnpm@10` or run via `npx --yes pnpm@10 ...`)
+- **Docker** (Docker Desktop, OrbStack, or Docker Engine with Compose v2 — required for local PostgreSQL, Redis, and OpenTelemetry Collector)
+
+### 1. Clone & Configure Environment
+```bash
+git clone git@github.com:prabhanjansp/ai-dlc-agent.git
+cd ai-dlc-agent
+cp .env.example .env
+```
+Edit `.env` to add your LLM provider key(s) (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, and/or `GEMINI_API_KEY`) when ready for live model calls. All Phase 1 automated tests run offline with deterministic mocks and require **zero** external API keys.
+
+### 2. Install Dependencies & Generate Prisma Client
+```bash
+pnpm install
+pnpm db:generate
+```
+*(If `pnpm` is not installed globally yet, prefix commands with `npx --yes pnpm@10`, e.g. `npx --yes pnpm@10 install`.)*
+
+### 3. Validate Environment Configuration
+```bash
+pnpm verify:env
+```
+`verify-env.ts` automatically loads `.env` from the repository root and validates all required variables against `@ai-dlc/shared`'s Zod schema (exiting non-zero with field-level diagnostics if required values are missing or malformed).
+
+### 4. Build, Typecheck, Lint & Test Everything
+```bash
+# Build all workspace packages via Turborepo
+pnpm build
+
+# Run strict TypeScript typechecking across all packages
+pnpm typecheck
+
+# Run ESLint across all packages and scripts
+pnpm lint
+
+# Run all Vitest unit & contract tests
+pnpm test
+
+# Run tests with V8 line/branch/function coverage report
+pnpm test:coverage
+```
+
+### 5. Optional: Start Local Backing Services (PostgreSQL, Redis, OTel Collector)
+```bash
+# Start Postgres 16, Redis 7.4, and OpenTelemetry Collector
+docker compose -f infrastructure/docker/docker-compose.yml up -d postgres redis otel-collector
+
+# Verify containers are healthy
+docker compose -f infrastructure/docker/docker-compose.yml ps
+
+# Apply Prisma schema migrations + custom partial unique index & immutable audit triggers
+pnpm db:migrate
+```
+To stop backing services:
+```bash
+docker compose -f infrastructure/docker/docker-compose.yml down
+```
+
+### What Is Runnable & Tested in Phase 1
+| Package / Script | What It Covers | Test Suite |
+| :--- | :--- | :--- |
+| `@ai-dlc/shared` | 22 workflow state enums, 11 agent roles, Zod v4 contracts, typed error hierarchy, 15+ pattern `RedactionEngine`, redacted Pino logger | `packages/shared/test/contracts.spec.ts`, `packages/shared/test/redaction.spec.ts` |
+| `@ai-dlc/database` | Prisma v7 native TS schema (16 models), SHA-256 audit hash chaining, ACID transactional state transitions & automatic stale-approval invalidation on new PR SHA | `packages/database/test/execution-transition.repository.spec.ts` |
+| `@ai-dlc/policy-engine` | 22×22 workflow transition contract, role-by-tool permission matrix, protected paths (`.github/**`, `CODEOWNERS`, `.env*`), sandbox command allowlist, changed-code diff coverage, 6 SHA-bound merge gate invariants | `packages/policy-engine/test/policy-engine.spec.ts` |
+| `@ai-dlc/ai-core` | OpenAI, Anthropic, and Google Gemini structured-output adapters, cross-provider `CODE_REVIEW` critic routing, `429`/`5xx` retries, bounded Zod schema-repair retries, token/USD budget ceilings, nonced `<untrusted_content>` prompt-injection fencing, OpenTelemetry + Langfuse v6 tracing | `packages/ai-core/test/ai-core.spec.ts` |
+| `infrastructure/scripts/verify-env.ts` | Boot-time environment validation CLI | `pnpm verify:env` |
+
+---
+
 ## Project Status
 
-**Current Phase:** Phase 0 — Architecture & Documentation Baseline (Awaiting Review).  
-Per engineering governance rules, **application code generation begins in Phase 1 only after architectural review and confirmation of open decisions.**
+- **Phase 0 (Architecture & Documentation):** Completed & merged (`PR #1`).
+- **Phase 1 (Foundation — `AIDLC-101` – `AIDLC-105`):** Completed & merged (`PR #2`).
+- **Next Phase:** Phase 2 — Jira Integration (`packages/integrations`, `packages/skills`, `packages/mcp`, and `apps/api` signed webhook ingress).
