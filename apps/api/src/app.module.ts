@@ -2,6 +2,11 @@ import { Module } from '@nestjs/common';
 import { ExecutionsController } from './executions/executions.controller.js';
 import { ExecutionsService } from './executions/executions.service.js';
 import { HealthController } from './health/health.controller.js';
+import { GitHubWebhookController } from './webhooks/github-webhook.controller.js';
+import {
+  GITHUB_WEBHOOK_CONFIG,
+  GitHubWebhookService
+} from './webhooks/github-webhook.service.js';
 import {
   InMemoryIntakeQueue,
   INTAKE_QUEUE_PORT
@@ -17,10 +22,22 @@ import {
 } from './webhooks/webhook-dedupe.store.js';
 
 @Module({
-  controllers: [HealthController, JiraWebhookController, ExecutionsController],
+  controllers: [
+    HealthController,
+    JiraWebhookController,
+    GitHubWebhookController,
+    ExecutionsController
+  ],
   providers: [
     JiraWebhookService,
+    GitHubWebhookService,
     ExecutionsService,
+    {
+      provide: GITHUB_WEBHOOK_CONFIG,
+      useFactory: () => ({
+        webhookSecret: process.env['GITHUB_WEBHOOK_SECRET'] ?? ''
+      })
+    },
     {
       provide: JIRA_WEBHOOK_CONFIG,
       useFactory: () => ({
