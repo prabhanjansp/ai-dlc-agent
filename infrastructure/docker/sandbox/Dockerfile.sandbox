@@ -1,0 +1,26 @@
+# Hardened non-root AI-DLC execution workspace image
+# Runs strictly as unprivileged UID/GID 10001 with zero host secrets or Docker socket.
+FROM node:22-bookworm-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git \
+    ripgrep \
+    ca-certificates \
+  && rm -rf /var/lib/apt/lists/* \
+  && corepack enable \
+  && corepack prepare pnpm@10.34.10 --activate
+
+# Create dedicated unprivileged sandbox user (UID/GID 10001)
+RUN groupadd --gid 10001 sandbox \
+  && useradd --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin sandbox \
+  && mkdir -p /workspace \
+  && chown -R 10001:10001 /workspace /home/sandbox
+
+WORKDIR /workspace
+USER 10001:10001
+
+ENV HOME=/home/sandbox \
+    CI=true \
+    NODE_ENV=test
+
+CMD ["sleep", "infinity"]
