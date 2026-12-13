@@ -19,6 +19,7 @@
     "@ai-dlc/integrations": "workspace:*",
     "@ai-dlc/policy-engine": "workspace:*",
     "@ai-dlc/shared": "workspace:*",
+    "@ai-dlc/skills": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.20.0",
     "zod": "^4.0.0"
   }
