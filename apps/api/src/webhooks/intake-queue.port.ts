@@ -17,9 +17,26 @@ export interface JiraClarificationReplyJobPayload {
   readonly receivedAtIso: string;
 }
 
+export interface GitHubGovernanceJobPayload {
+  readonly jobType:
+    | 'GITHUB_REVIEW_APPROVED'
+    | 'GITHUB_CHANGES_REQUESTED'
+    | 'GITHUB_REVIEW_DISMISSED'
+    | 'GITHUB_PR_SYNCHRONIZE'
+    | 'GITHUB_CHECK_SUITE_COMPLETED';
+  readonly deliveryId: string;
+  readonly repoFullName: string;
+  readonly prNumber: number | null;
+  readonly headSha: string | null;
+  readonly reviewerNumericId?: number;
+  readonly reviewCommitSha?: string;
+  readonly receivedAtIso: string;
+}
+
 export type IntakeQueueJob =
   | JiraIntakeJobPayload
-  | JiraClarificationReplyJobPayload;
+  | JiraClarificationReplyJobPayload
+  | GitHubGovernanceJobPayload;
 
 export interface IntakeQueuePort {
   enqueue(job: IntakeQueueJob): Promise<{ jobId: string }>;
