@@ -11,7 +11,8 @@ export default defineConfig({
       '@ai-dlc/skills': path.resolve(__dirname, 'packages/skills/src/index.ts'),
       '@ai-dlc/integrations': path.resolve(__dirname, 'packages/integrations/src/index.ts'),
       '@ai-dlc/mcp': path.resolve(__dirname, 'packages/mcp/src/index.ts'),
-      '@ai-dlc/agents': path.resolve(__dirname, 'packages/agents/src/index.ts')
+      '@ai-dlc/agents': path.resolve(__dirname, 'packages/agents/src/index.ts'),
+      '@ai-dlc/orchestrator': path.resolve(__dirname, 'packages/orchestrator/src/index.ts')
     }
   },
   test: {

@@ -1,0 +1,27 @@
+{
+  "name": "@ai-dlc/orchestrator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@ai-dlc/agents": "workspace:*",
+    "@ai-dlc/ai-core": "workspace:*",
+    "@ai-dlc/database": "workspace:*",
+    "@ai-dlc/policy-engine": "workspace:*",
+    "@ai-dlc/shared": "workspace:*",
+    "@langchain/core": "^1.0.0",
+    "@langchain/langgraph": "^1.0.0"
+  }
+}
