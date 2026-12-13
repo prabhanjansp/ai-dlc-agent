@@ -31,7 +31,8 @@ const ROLE_TO_DEFAULT_TIER: Readonly<Record<AgentRole, ModelTier>> = {
 const FALLBACK_MODEL_BY_PROVIDER: Readonly<Record<LlmProviderName, string>> = {
   openai: 'gpt-4.1',
   anthropic: 'claude-sonnet-4-20250514',
-  google: 'gemini-2.5-pro'
+  google: 'gemini-2.5-pro',
+  groq: 'llama-3.3-70b-versatile'
 };
 
 export interface ModelRoutingConfig {

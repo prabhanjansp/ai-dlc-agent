@@ -20,7 +20,11 @@ const MODEL_PRICING_TABLE: Readonly<Record<string, ModelTokenPricingPerMillion>>
   'claude-3-7-sonnet-latest': { inputUsdPerMillion: 3.0, outputUsdPerMillion: 15.0 },
   'gemini-2.5-flash': { inputUsdPerMillion: 0.3, outputUsdPerMillion: 2.5 },
   'gemini-2.5-pro': { inputUsdPerMillion: 1.25, outputUsdPerMillion: 10.0 },
-  'gemini-2.0-flash': { inputUsdPerMillion: 0.1, outputUsdPerMillion: 0.4 }
+  'gemini-2.0-flash': { inputUsdPerMillion: 0.1, outputUsdPerMillion: 0.4 },
+  'llama-3.3-70b-versatile': { inputUsdPerMillion: 0.59, outputUsdPerMillion: 0.79 },
+  'llama-3.1-8b-instant': { inputUsdPerMillion: 0.05, outputUsdPerMillion: 0.08 },
+  'qwen/qwen3-32b': { inputUsdPerMillion: 0.29, outputUsdPerMillion: 0.59 },
+  'openai/gpt-oss-120b': { inputUsdPerMillion: 0.15, outputUsdPerMillion: 0.6 }
 };
 
 export function estimateGenerationCostUsd(

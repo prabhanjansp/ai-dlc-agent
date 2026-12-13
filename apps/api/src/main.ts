@@ -19,6 +19,10 @@ async function bootstrap(): Promise<void> {
 
   const logger = createLogger({ service: 'ai-dlc-api' });
   const app = await NestFactory.create(AppModule, { rawBody: true });
+  app.enableCors({
+    origin: process.env['DASHBOARD_ORIGIN'] ?? 'http://localhost:5173',
+    credentials: true
+  });
   const port = Number(process.env['API_PORT'] ?? 4000);
   await app.listen(port);
   logger.info({ port }, 'AI-DLC Control-Plane API listening');

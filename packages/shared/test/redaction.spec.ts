@@ -15,6 +15,7 @@ describe('RedactionEngine (TC-102-A)', () => {
       'sk-proj-abcdefghijklmnopqrstuvwxyz1234567890',
       'sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789',
       'AIzaSyD-1234567890abcdefghijklmnopqrstuvw',
+      'gsk_1234567890abcdefghijklmnopqrstuvwxyz123456',
       'ATATT3xFfGF0abcdefghijklmnopqrstuvwxyz1234567890=ABC',
       'sk-lf-12345678-90ab-cdef-1234-567890abcdef',
       'AKIAIOSFODNN7EXAMPLE',
@@ -36,6 +37,7 @@ describe('RedactionEngine (TC-102-A)', () => {
     expect(sanitized).not.toContain('sk-proj-abcdef');
     expect(sanitized).not.toContain('sk-ant-api03');
     expect(sanitized).not.toContain('AIzaSyD-');
+    expect(sanitized).not.toContain('gsk_123456');
     expect(sanitized).not.toContain('ATATT3xFfGF0');
     expect(sanitized).not.toContain('sk-lf-12345678');
     expect(sanitized).not.toContain('AKIAIOSFODNN7EXAMPLE');

@@ -9,6 +9,7 @@ import {
   AnthropicProviderAdapter,
   ExecutionBudgetTracker,
   GeminiProviderAdapter,
+  GroqProviderAdapter,
   initializeTelemetry,
   MultiProviderLLMClient,
   OpenAIProviderAdapter,
@@ -416,5 +417,59 @@ describe('@ai-dlc/ai-core Multi-Provider Adapters, Retries, Budgets & Fencing (T
     expect(wrapped).toContain('[ESCAPED_UNTRUSTED_CLOSING_TAG]');
     const closingMatches = wrapped.match(/<\/untrusted_content>/gi) ?? [];
     expect(closingMatches).toHaveLength(1);
+  });
+
+  it('supports GroqProviderAdapter with OpenAI-compatible JSON mode and missing key guard', async () => {
+    const savedGroq = process.env['GROQ_API_KEY'];
+    delete process.env['GROQ_API_KEY'];
+    try {
+      expect(() => new GroqProviderAdapter()).toThrow(/GROQ_API_KEY/);
+    } finally {
+      if (savedGroq !== undefined) process.env['GROQ_API_KEY'] = savedGroq;
+    }
+
+    const groqAdapter = new GroqProviderAdapter({
+      client: {
+        chat: {
+          completions: {
+            create: async () => ({
+              choices: [
+                {
+                  message: {
+                    content: JSON.stringify({ ticketType: 'FEATURE', confidence: 0.91 })
+                  }
+                }
+              ],
+              usage: { prompt_tokens: 180, completion_tokens: 40 }
+            })
+          }
+        }
+      }
+    });
+
+    const groqRouter = new MultiProviderLLMClient([groqAdapter], {
+      fastModelSpec: 'groq:llama-3.3-70b-versatile',
+      reasoningModelSpec: 'groq:llama-3.3-70b-versatile',
+      reviewerModelSpec: 'groq:llama-3.3-70b-versatile',
+      retryBaseDelayMs: 1
+    });
+
+    const res = await groqRouter.generateStructured({
+      executionId: 'exec-groq',
+      agentRole: 'REQUIREMENT_ANALYSIS',
+      workflowState: 'CLASSIFYING',
+      promptTemplate: prompt,
+      userPrompt: 'Classify via Groq',
+      schemaName: 'TicketClassification',
+      outputSchema: ClassificationTestSchema,
+      budgetTracker: new ExecutionBudgetTracker({
+        maxBudgetUsd: 1.0,
+        maxTotalTokens: 10_000
+      })
+    });
+
+    expect(res.provider).toBe('groq');
+    expect(res.modelId).toBe('llama-3.3-70b-versatile');
+    expect(res.data).toEqual({ ticketType: 'FEATURE', confidence: 0.91 });
   });
 });

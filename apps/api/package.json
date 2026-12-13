@@ -10,8 +10,11 @@
     "start": "node dist/main.js"
   },
   "dependencies": {
+    "@ai-dlc/agents": "workspace:*",
+    "@ai-dlc/ai-core": "workspace:*",
     "@ai-dlc/database": "workspace:*",
     "@ai-dlc/integrations": "workspace:*",
+    "@ai-dlc/mcp": "workspace:*",
     "@ai-dlc/policy-engine": "workspace:*",
     "@ai-dlc/shared": "workspace:*",
     "@ai-dlc/skills": "workspace:*",
