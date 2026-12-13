@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { ExecutionsController } from './executions/executions.controller.js';
+import { ExecutionsService } from './executions/executions.service.js';
 import { HealthController } from './health/health.controller.js';
 import {
   InMemoryIntakeQueue,
@@ -15,9 +17,10 @@ import {
 } from './webhooks/webhook-dedupe.store.js';
 
 @Module({
-  controllers: [HealthController, JiraWebhookController],
+  controllers: [HealthController, JiraWebhookController, ExecutionsController],
   providers: [
     JiraWebhookService,
+    ExecutionsService,
     {
       provide: JIRA_WEBHOOK_CONFIG,
       useFactory: () => ({

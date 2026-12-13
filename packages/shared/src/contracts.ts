@@ -8,7 +8,7 @@ import {
   TICKET_TYPES
 } from './enums.js';
 
-const ModelSpecRegex = /^(openai|anthropic|google):[a-zA-Z0-9._-]+$/;
+const ModelSpecRegex = /^(openai|anthropic|google|groq):[a-zA-Z0-9._/-]+$/;
 
 export const EnvConfigSchema = z.object({
   NODE_ENV: z
@@ -54,6 +54,7 @@ export const EnvConfigSchema = z.object({
   OPENAI_API_KEY: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
+  GROQ_API_KEY: z.string().optional(),
 
   MAX_EXECUTION_BUDGET_USD: z.coerce.number().positive().max(100).default(2.5),
   MAX_EXECUTION_TOTAL_TOKENS: z.coerce

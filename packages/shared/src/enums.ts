@@ -144,7 +144,7 @@ export type CiChecksStatus = (typeof CI_CHECKS_STATUSES)[number];
 export const GITHUB_PR_STATES = ['OPEN', 'MERGED', 'CLOSED'] as const;
 export type GitHubPrState = (typeof GITHUB_PR_STATES)[number];
 
-export const LLM_PROVIDER_NAMES = ['openai', 'anthropic', 'google'] as const;
+export const LLM_PROVIDER_NAMES = ['openai', 'anthropic', 'google', 'groq'] as const;
 export type LlmProviderName = (typeof LLM_PROVIDER_NAMES)[number];
 
 export const MODEL_TIERS = [

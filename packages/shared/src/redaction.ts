@@ -72,6 +72,11 @@ const SECRET_PATTERNS: ReadonlyArray<SecretPattern> = [
     regex: /\bAIza[0-9A-Za-z\-_]{31,60}\b/g,
     replacement: '[REDACTED_GOOGLE_KEY]'
   },
+  // Groq API keys
+  {
+    regex: /\bgsk_[A-Za-z0-9]{20,255}\b/g,
+    replacement: '[REDACTED_GROQ_KEY]'
+  },
   // Atlassian / Jira API tokens
   {
     regex: /\bATATT3x[A-Za-z0-9\-_=]{20,512}/g,

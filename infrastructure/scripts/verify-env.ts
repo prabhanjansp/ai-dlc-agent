@@ -21,7 +21,8 @@ function main(): void {
   const configuredProviders = [
     result.data.OPENAI_API_KEY ? 'openai' : null,
     result.data.ANTHROPIC_API_KEY ? 'anthropic' : null,
-    result.data.GEMINI_API_KEY ? 'google' : null
+    result.data.GEMINI_API_KEY ? 'google' : null,
+    result.data.GROQ_API_KEY ? 'groq' : null
   ].filter((p): p is string => p !== null);
 
   console.log(
