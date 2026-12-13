@@ -1,0 +1,531 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  ADMIN
+  APPROVER
+  OPERATOR
+  VIEWER
+}
+
+enum PackageManager {
+  PNPM
+  NPM
+  YARN
+}
+
+enum TicketType {
+  UNCLASSIFIED
+  TASK
+  BUG
+  FEATURE
+  CHORE
+  UNSUPPORTED
+}
+
+enum WorkflowState {
+  RECEIVED
+  CLASSIFYING
+  VALIDATING
+  BLOCKED_CLARIFICATION
+  ANALYZING
+  PLANNING
+  BRANCH_CREATED
+  DEVELOPING
+  TESTING
+  QUALITY_CHECK
+  SECURITY_REVIEW
+  AI_REVIEW
+  PR_CREATED
+  AWAITING_HUMAN_REVIEW
+  CHANGES_REQUESTED
+  APPROVED_FOR_MERGE
+  MERGING
+  POST_MERGE_VERIFY
+  DOCUMENTING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum TriggerSource {
+  JIRA_WEBHOOK
+  MANUAL_OPERATOR
+  POLL_RECONCILE
+}
+
+enum ActorType {
+  ORCHESTRATOR
+  AGENT
+  HUMAN
+  WEBHOOK
+  POLICY_ENGINE
+  SYSTEM_WATCHDOG
+}
+
+enum PolicyDecision {
+  ALLOWED
+  DENIED
+}
+
+enum AgentRole {
+  ORCHESTRATOR
+  JIRA
+  REQUIREMENT_ANALYSIS
+  REPO_ANALYSIS
+  ARCHITECTURE
+  DEVELOPMENT
+  TESTING
+  SECURITY_QA
+  CODE_REVIEW
+  PR_MANAGEMENT
+  DOCUMENTATION
+}
+
+enum AgentRunStatus {
+  SUCCEEDED
+  FAILED
+  BUDGET_EXCEEDED
+}
+
+enum DevTaskStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+}
+
+enum TestSuiteType {
+  UNIT
+  INTEGRATION
+  E2E_PLAYWRIGHT
+}
+
+enum AiReviewVerdict {
+  PENDING
+  PASS
+  PASS_WITH_ADVISORIES
+  BLOCK
+}
+
+enum CiChecksStatus {
+  PENDING
+  SUCCESS
+  FAILURE
+}
+
+enum GitHubPrState {
+  OPEN
+  MERGED
+  CLOSED
+}
+
+enum ApprovalSource {
+  GITHUB_PR_REVIEW
+  DASHBOARD_CONFIRMATION
+}
+
+enum ApprovalDecision {
+  APPROVED
+  CHANGES_REQUESTED
+  DISMISSED
+}
+
+enum ArtifactType {
+  REQUIREMENT_CONTRACT
+  REPO_CONTEXT_MAP
+  IMPLEMENTATION_PLAN
+  GIT_DIFF_PATCH
+  TEST_JUNIT_XML
+  COVERAGE_LCOV_SUMMARY
+  SEMGREP_SARIF
+  AI_REVIEW_REPORT
+  PR_EVIDENCE_MARKDOWN
+  RELEASE_DOCUMENTATION
+}
+
+enum WebhookProvider {
+  JIRA
+  GITHUB
+}
+
+enum WebhookProcessedStatus {
+  RECEIVED
+  ENQUEUED
+  PROCESSED
+  IGNORED
+  FAILED
+}
+
+model User {
+  id             String     @id @default(uuid()) @db.Uuid
+  email          String     @unique @db.VarChar(255)
+  displayName    String     @map("display_name") @db.VarChar(120)
+  role           UserRole   @default(VIEWER)
+  githubUsername String?    @unique @map("github_username") @db.VarChar(100)
+  githubUserId   BigInt?    @unique @map("github_user_id")
+  jiraAccountId  String?    @map("jira_account_id") @db.VarChar(128)
+  isActive       Boolean    @default(true) @map("is_active")
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  approvals Approval[]
+  auditLogs AuditLog[]
+
+  @@map("users")
+}
+
+model Project {
+  id                String   @id @default(uuid()) @db.Uuid
+  name              String   @db.VarChar(120)
+  jiraProjectKey    String   @unique @map("jira_project_key") @db.VarChar(32)
+  jiraBaseUrl       String   @map("jira_base_url") @db.VarChar(255)
+  jiraCredentialRef String   @map("jira_credential_ref") @db.VarChar(128)
+  isEnabled         Boolean  @default(true) @map("is_enabled")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  repositories Repository[]
+  jiraTickets  JiraTicket[]
+
+  @@map("projects")
+}
+
+model Repository {
+  id                   String         @id @default(uuid()) @db.Uuid
+  projectId            String         @map("project_id") @db.Uuid
+  owner                String         @db.VarChar(120)
+  name                 String         @db.VarChar(120)
+  defaultBranch        String         @default("main") @map("default_branch") @db.VarChar(120)
+  githubInstallationId BigInt         @map("github_installation_id")
+  packageManager       PackageManager @default(PNPM) @map("package_manager")
+  sandboxImageTag      String         @default("ai-dlc-sandbox:local") @map("sandbox_image_tag") @db.VarChar(255)
+  protectedPaths       Json           @default("[\".github/**\", \"CODEOWNERS\", \".env*\", \"*.pem\", \"*.key\"]") @map("protected_paths")
+  allowedCommands      Json           @default("[]") @map("allowed_commands")
+  policyConfig         Json           @default("{}") @map("policy_config")
+  createdAt            DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  project      Project       @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  executions   Execution[]
+  pullRequests PullRequest[]
+
+  @@unique([owner, name])
+  @@index([projectId])
+  @@map("repositories")
+}
+
+model JiraTicket {
+  id                       String     @id @default(uuid()) @db.Uuid
+  projectId                String     @map("project_id") @db.Uuid
+  jiraIssueId              String     @unique @map("jira_issue_id") @db.VarChar(64)
+  jiraKey                  String     @unique @map("jira_key") @db.VarChar(32)
+  title                    String
+  rawDescriptionAdf        Json?      @map("raw_description_adf")
+  normalizedMarkdown       String     @default("") @map("normalized_markdown")
+  classifiedType           TicketType @default(UNCLASSIFIED) @map("classified_type")
+  classificationConfidence Decimal?   @map("classification_confidence") @db.Decimal(4, 3)
+  acceptanceCriteria       Json       @default("[]") @map("acceptance_criteria")
+  testCasesSpec            Json       @default("[]") @map("test_cases_spec")
+  uatPoints                Json       @default("[]") @map("uat_points")
+  attachmentsMeta          Json       @default("[]") @map("attachments_meta")
+  commentsSnapshot         Json       @default("[]") @map("comments_snapshot")
+  jiraStatus               String     @default("Open") @map("jira_status") @db.VarChar(64)
+  lastSyncedAt             DateTime   @default(now()) @map("last_synced_at") @db.Timestamptz(6)
+  createdAt                DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  project    Project     @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  executions Execution[]
+
+  @@index([projectId])
+  @@map("jira_tickets")
+}
+
+model Execution {
+  id                    String        @id @default(uuid()) @db.Uuid
+  jiraTicketId          String        @map("jira_ticket_id") @db.Uuid
+  repositoryId          String        @map("repository_id") @db.Uuid
+  status                WorkflowState @default(RECEIVED)
+  triggerSource         TriggerSource @map("trigger_source")
+  baseBranch            String        @map("base_branch") @db.VarChar(120)
+  baseCommitSha         String?       @map("base_commit_sha") @db.Char(40)
+  workingBranch         String?       @map("working_branch") @db.VarChar(160)
+  headCommitSha         String?       @map("head_commit_sha") @db.Char(40)
+  mergeCommitSha        String?       @map("merge_commit_sha") @db.Char(40)
+  repairAttemptCount    Int           @default(0) @map("repair_attempt_count")
+  reviewCycleCount      Int           @default(0) @map("review_cycle_count")
+  totalPromptTokens     Int           @default(0) @map("total_prompt_tokens")
+  totalCompletionTokens Int           @default(0) @map("total_completion_tokens")
+  estimatedCostUsd      Decimal       @default(0) @map("estimated_cost_usd") @db.Decimal(10, 5)
+  traceId               String        @map("trace_id") @db.VarChar(64)
+  failureCode           String?       @map("failure_code") @db.VarChar(64)
+  failureReason         String?       @map("failure_reason")
+  startedAt             DateTime      @default(now()) @map("started_at") @db.Timestamptz(6)
+  pausedAt              DateTime?     @map("paused_at") @db.Timestamptz(6)
+  completedAt           DateTime?     @map("completed_at") @db.Timestamptz(6)
+  updatedAt             DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  jiraTicket       JiraTicket        @relation(fields: [jiraTicketId], references: [id], onDelete: Restrict)
+  repository       Repository        @relation(fields: [repositoryId], references: [id], onDelete: Restrict)
+  agentRuns        AgentRun[]
+  workflowEvents   WorkflowEvent[]
+  developmentTasks DevelopmentTask[]
+  testRuns         TestRun[]
+  qualityReports   QualityReport[]
+  pullRequest      PullRequest?
+  approvals        Approval[]
+  checkpoints      Checkpoint[]
+  artifacts        Artifact[]
+  auditLogs        AuditLog[]
+
+  @@index([repositoryId, jiraTicketId])
+  @@index([status])
+  @@map("executions")
+}
+
+model WorkflowEvent {
+  id                String         @id @default(uuid()) @db.Uuid
+  executionId       String         @map("execution_id") @db.Uuid
+  sequenceNo        Int            @map("sequence_no")
+  fromState         WorkflowState? @map("from_state")
+  toState           WorkflowState  @map("to_state")
+  actorType         ActorType      @map("actor_type")
+  actorId           String         @map("actor_id") @db.VarChar(128)
+  policyDecision    PolicyDecision @map("policy_decision")
+  policyRuleVersion String         @map("policy_rule_version") @db.VarChar(32)
+  payload           Json           @default("{}")
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  execution Execution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@unique([executionId, sequenceNo])
+  @@index([executionId, createdAt])
+  @@map("workflow_events")
+}
+
+model Checkpoint {
+  id                          String        @id @default(uuid()) @db.Uuid
+  executionId                 String        @map("execution_id") @db.Uuid
+  langgraphCheckpointId       String        @map("langgraph_checkpoint_id") @db.VarChar(128)
+  langgraphParentCheckpointId String?       @map("langgraph_parent_checkpoint_id") @db.VarChar(128)
+  nodeName                    String        @map("node_name") @db.VarChar(64)
+  workflowState               WorkflowState @map("workflow_state")
+  gitCommitSha                String?       @map("git_commit_sha") @db.Char(40)
+  isInterrupt                 Boolean       @default(false) @map("is_interrupt")
+  interruptReason             String?       @map("interrupt_reason") @db.VarChar(64)
+  createdAt                   DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  execution Execution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@index([executionId, createdAt])
+  @@index([langgraphCheckpointId])
+  @@map("checkpoints")
+}
+
+model AgentRun {
+  id                    String         @id @default(uuid()) @db.Uuid
+  executionId           String         @map("execution_id") @db.Uuid
+  agentRole             AgentRole      @map("agent_role")
+  workflowState         WorkflowState  @map("workflow_state")
+  llmProvider           String         @map("llm_provider") @db.VarChar(32)
+  modelId               String         @map("model_id") @db.VarChar(64)
+  promptTemplateId      String         @map("prompt_template_id") @db.VarChar(64)
+  promptVersion         String         @map("prompt_version") @db.VarChar(64)
+  inputTokens           Int            @default(0) @map("input_tokens")
+  outputTokens          Int            @default(0) @map("output_tokens")
+  latencyMs             Int            @default(0) @map("latency_ms")
+  toolCallsSummary      Json           @default("[]") @map("tool_calls_summary")
+  structuredOutput      Json?          @map("structured_output")
+  langfuseObservationId String?        @map("langfuse_observation_id") @db.VarChar(128)
+  status                AgentRunStatus
+  createdAt             DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  execution Execution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@index([executionId, createdAt])
+  @@map("agent_runs")
+}
+
+model DevelopmentTask {
+  id          String        @id @default(uuid()) @db.Uuid
+  executionId String        @map("execution_id") @db.Uuid
+  orderIndex  Int           @map("order_index")
+  title       String        @db.VarChar(255)
+  description String
+  linkedAcIds Json          @default("[]") @map("linked_ac_ids")
+  targetFiles Json          @default("[]") @map("target_files")
+  status      DevTaskStatus @default(PLANNED)
+  commitSha   String?       @map("commit_sha") @db.Char(40)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  execution Execution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@unique([executionId, orderIndex])
+  @@map("development_tasks")
+}
+
+model TestRun {
+  id                      String        @id @default(uuid()) @db.Uuid
+  executionId             String        @map("execution_id") @db.Uuid
+  commitSha               String        @map("commit_sha") @db.Char(40)
+  suiteType               TestSuiteType @map("suite_type")
+  commandExecuted         String        @map("command_executed") @db.VarChar(255)
+  exitCode                Int           @map("exit_code")
+  totalTests              Int           @default(0) @map("total_tests")
+  passedTests             Int           @default(0) @map("passed_tests")
+  failedTests             Int           @default(0) @map("failed_tests")
+  skippedTests            Int           @default(0) @map("skipped_tests")
+  durationMs              Int           @default(0) @map("duration_ms")
+  lineCoveragePct         Decimal?      @map("line_coverage_pct") @db.Decimal(5, 2)
+  branchCoveragePct       Decimal?      @map("branch_coverage_pct") @db.Decimal(5, 2)
+  functionCoveragePct     Decimal?      @map("function_coverage_pct") @db.Decimal(5, 2)
+  changedLinesCoveragePct Decimal?      @map("changed_lines_coverage_pct") @db.Decimal(5, 2)
+  failureDiagnostics      Json?         @map("failure_diagnostics")
+  reportArtifactId        String?       @map("report_artifact_id") @db.Uuid
+  createdAt               DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  execution      Execution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  reportArtifact Artifact? @relation(fields: [reportArtifactId], references: [id], onDelete: SetNull)
+
+  @@index([executionId, commitSha])
+  @@map("test_runs")
+}
+
+model QualityReport {
+  id                    String          @id @default(uuid()) @db.Uuid
+  executionId           String          @map("execution_id") @db.Uuid
+  commitSha             String          @map("commit_sha") @db.Char(40)
+  lintPassed            Boolean         @map("lint_passed")
+  typecheckPassed       Boolean         @map("typecheck_passed")
+  buildPassed           Boolean         @map("build_passed")
+  coveragePolicyPassed  Boolean         @map("coverage_policy_passed")
+  sastPassed            Boolean         @map("sast_passed")
+  dependencyAuditPassed Boolean         @map("dependency_audit_passed")
+  secretScanPassed      Boolean         @map("secret_scan_passed")
+  aiReviewVerdict       AiReviewVerdict @default(PENDING) @map("ai_review_verdict")
+  traceabilityComplete  Boolean         @map("traceability_complete")
+  findingsSummary       Json            @default("{}") @map("findings_summary")
+  overallGatePassed     Boolean         @map("overall_gate_passed")
+  createdAt             DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  execution Execution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@index([executionId, commitSha])
+  @@map("quality_reports")
+}
+
+model PullRequest {
+  id             String         @id @default(uuid()) @db.Uuid
+  executionId    String         @unique @map("execution_id") @db.Uuid
+  repositoryId   String         @map("repository_id") @db.Uuid
+  githubPrId     BigInt         @unique @map("github_pr_id")
+  prNumber       Int            @map("pr_number")
+  url            String         @db.VarChar(512)
+  title          String         @db.VarChar(255)
+  isDraft        Boolean        @default(true) @map("is_draft")
+  baseBranch     String         @map("base_branch") @db.VarChar(120)
+  headBranch     String         @map("head_branch") @db.VarChar(160)
+  headSha        String         @map("head_sha") @db.Char(40)
+  ciChecksStatus CiChecksStatus @default(PENDING) @map("ci_checks_status")
+  githubState    GitHubPrState  @default(OPEN) @map("github_state")
+  mergedSha      String?        @map("merged_sha") @db.Char(40)
+  mergedAt       DateTime?      @map("merged_at") @db.Timestamptz(6)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  execution  Execution  @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  repository Repository @relation(fields: [repositoryId], references: [id], onDelete: Restrict)
+  approvals  Approval[]
+
+  @@unique([repositoryId, prNumber])
+  @@map("pull_requests")
+}
+
+model Approval {
+  id                  String           @id @default(uuid()) @db.Uuid
+  pullRequestId       String           @map("pull_request_id") @db.Uuid
+  executionId         String           @map("execution_id") @db.Uuid
+  reviewerUserId      String?          @map("reviewer_user_id") @db.Uuid
+  githubReviewId      BigInt           @unique @map("github_review_id")
+  githubReviewerId    BigInt           @map("github_reviewer_id")
+  githubReviewerLogin String           @map("github_reviewer_login") @db.VarChar(100)
+  source              ApprovalSource   @default(GITHUB_PR_REVIEW)
+  decision            ApprovalDecision
+  approvedCommitSha   String           @map("approved_commit_sha") @db.Char(40)
+  isValid             Boolean          @default(true) @map("is_valid")
+  invalidationReason  String?          @map("invalidation_reason") @db.VarChar(128)
+  comments            String?
+  reviewedAt          DateTime         @map("reviewed_at") @db.Timestamptz(6)
+  invalidatedAt       DateTime?        @map("invalidated_at") @db.Timestamptz(6)
+
+  pullRequest  PullRequest @relation(fields: [pullRequestId], references: [id], onDelete: Cascade)
+  execution    Execution   @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  reviewerUser User?       @relation(fields: [reviewerUserId], references: [id], onDelete: SetNull)
+
+  @@index([pullRequestId, isValid])
+  @@index([executionId, approvedCommitSha])
+  @@map("approvals")
+}
+
+model Artifact {
+  id           String       @id @default(uuid()) @db.Uuid
+  executionId  String       @map("execution_id") @db.Uuid
+  artifactType ArtifactType @map("artifact_type")
+  commitSha    String?      @map("commit_sha") @db.Char(40)
+  contentType  String       @map("content_type") @db.VarChar(64)
+  contentJson  Json?        @map("content_json")
+  contentText  String?      @map("content_text")
+  sha256Digest String       @map("sha256_digest") @db.Char(64)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  execution Execution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  testRuns  TestRun[]
+
+  @@index([executionId, artifactType])
+  @@map("artifacts")
+}
+
+model AuditLog {
+  id              String    @id @default(uuid()) @db.Uuid
+  executionId     String?   @map("execution_id") @db.Uuid
+  userId          String?   @map("user_id") @db.Uuid
+  actorType       ActorType @map("actor_type")
+  actorIdentifier String    @map("actor_identifier") @db.VarChar(128)
+  action          String    @db.VarChar(96)
+  targetType      String    @map("target_type") @db.VarChar(64)
+  targetId        String    @map("target_id") @db.VarChar(128)
+  commitSha       String?   @map("commit_sha") @db.Char(40)
+  ipAddress       String?   @map("ip_address") @db.VarChar(64)
+  metadata        Json      @default("{}")
+  prevRecordHash  String?   @map("prev_record_hash") @db.Char(64)
+  recordHash      String    @map("record_hash") @db.Char(64)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  execution Execution? @relation(fields: [executionId], references: [id], onDelete: Restrict)
+  user      User?      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([executionId, createdAt])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}
+
+model WebhookDelivery {
+  id                String                 @id @default(uuid()) @db.Uuid
+  provider          WebhookProvider
+  deliveryId        String                 @map("delivery_id") @db.VarChar(128)
+  eventType         String                 @map("event_type") @db.VarChar(96)
+  signatureVerified Boolean                @map("signature_verified")
+  processedStatus   WebhookProcessedStatus @default(RECEIVED) @map("processed_status")
+  receivedAt        DateTime               @default(now()) @map("received_at") @db.Timestamptz(6)
+
+  @@unique([provider, deliveryId])
+  @@map("webhook_deliveries")
+}
