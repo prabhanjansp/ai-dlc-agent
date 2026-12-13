@@ -1,6 +1,13 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { parseEnvConfig } from '@ai-dlc/shared';
 
 function main(): void {
+  const envPath = resolve(process.cwd(), '.env');
+  if (existsSync(envPath) && typeof process.loadEnvFile === 'function') {
+    process.loadEnvFile(envPath);
+  }
+
   const result = parseEnvConfig(process.env);
   if (!result.success) {
     console.error('[verify-env] Environment configuration validation failed:');

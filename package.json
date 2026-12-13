@@ -18,7 +18,7 @@
   "scripts": {
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
-    "lint": "eslint \"packages/*/src/**/*.ts\" \"packages/*/test/**/*.ts\" \"infrastructure/scripts/**/*.ts\"",
+    "lint": "eslint \"packages/*/src/**/*.ts\" \"packages/*/test/**/*.ts\" \"apps/*/src/**/*.ts\" \"apps/*/test/**/*.ts\" \"infrastructure/scripts/**/*.ts\"",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "db:generate": "pnpm --filter @ai-dlc/database db:generate",
