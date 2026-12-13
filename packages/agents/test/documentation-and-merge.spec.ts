@@ -42,7 +42,8 @@ const AUTH_TOKEN: MergeAuthorizationToken = {
   approvedCommitSha: HEAD_SHA,
   approvingReviewerIds: [701],
   issuedAtIso: '2026-12-13T12:00:00.000Z',
-  policyRuleVersion: '1.0.0'
+  policyRuleVersion: '1.0.0',
+  digest: 'test-digest'
 };
 
 async function setupExecutionApprovedForMerge(store: InMemoryGovernanceStore) {

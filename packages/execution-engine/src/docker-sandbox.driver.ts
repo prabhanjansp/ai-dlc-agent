@@ -31,7 +31,7 @@ export type ProcessRunner = (
   options?: { timeoutMs?: number; cwd?: string }
 ) => Promise<{ exitCode: number; stdout: string; stderr: string; timedOut: boolean }>;
 
-async function defaultProcessRunner(
+export async function defaultProcessRunner(
   binary: string,
   args: ReadonlyArray<string>,
   options?: { timeoutMs?: number; cwd?: string }

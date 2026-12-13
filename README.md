@@ -159,12 +159,12 @@ ai-dlc-agent/
 
 ---
 
-## Local Setup, Running & Testing (Phase 1)
+## Local Setup, Running & Testing
 
 ### Prerequisites
 - **Node.js `>= 22 LTS`**
 - **`pnpm 10+`** (install globally via `npm install -g pnpm@10` or run via `npx --yes pnpm@10 ...`)
-- **Docker** (Docker Desktop, OrbStack, or Docker Engine with Compose v2 — required for local PostgreSQL, Redis, and OpenTelemetry Collector)
+- **Docker** (Docker Desktop, OrbStack, or Docker Engine with Compose v2) — only needed for local PostgreSQL/Redis/OTel and for building sandbox/production images. The automated test suite does **not** need Docker.
 
 ### 1. Clone & Configure Environment
 ```bash
@@ -172,68 +172,85 @@ git clone git@github.com:prabhanjansp/ai-dlc-agent.git
 cd ai-dlc-agent
 cp .env.example .env
 ```
-Edit `.env` to add your LLM provider key(s) (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, and/or `GEMINI_API_KEY`) when ready for live model calls. All Phase 1 automated tests run offline with deterministic mocks and require **zero** external API keys.
+Put real keys **only** in the gitignored `.env` (never in `.env.example`). Supported LLM providers: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY`. Jira (`JIRA_*`) and GitHub App (`GITHUB_APP_*`) credentials are only needed for live integration runs. The automated tests run offline with deterministic mocks and need **zero** external keys.
 
 ### 2. Install Dependencies & Generate Prisma Client
 ```bash
 pnpm install
 pnpm db:generate
 ```
-*(If `pnpm` is not installed globally yet, prefix commands with `npx --yes pnpm@10`, e.g. `npx --yes pnpm@10 install`.)*
+*(If `pnpm` is not installed globally, prefix commands with `npx --yes pnpm@10`.)*
 
 ### 3. Validate Environment Configuration
 ```bash
 pnpm verify:env
 ```
-`verify-env.ts` automatically loads `.env` from the repository root and validates all required variables against `@ai-dlc/shared`'s Zod schema (exiting non-zero with field-level diagnostics if required values are missing or malformed).
 
-### 4. Build, Typecheck, Lint & Test Everything
+### 4. Build, Typecheck, Lint & Test
 ```bash
-# Build all workspace packages via Turborepo
-pnpm build
+pnpm build           # Turborepo build of all 14 workspaces
+pnpm typecheck       # strict TypeScript across all packages
+pnpm lint            # ESLint over packages, apps, tests/ and scripts
+pnpm test            # all Vitest unit, integration, E2E, eval and security suites
+pnpm test:coverage   # same, with V8 line/branch/function coverage
 
-# Run strict TypeScript typechecking across all packages
-pnpm typecheck
-
-# Run ESLint across all packages and scripts
-pnpm lint
-
-# Run all Vitest unit & contract tests
-pnpm test
-
-# Run tests with V8 line/branch/function coverage report
-pnpm test:coverage
+pnpm test:evals      # offline AI evaluation suite only (tests/evals)
+pnpm test:security   # prompt-injection & governance regression suite only (tests/security)
 ```
 
-### 5. Optional: Start Local Backing Services (PostgreSQL, Redis, OTel Collector)
+### 5. Run the API and Operator Dashboard
 ```bash
-# Start Postgres 16, Redis 7.4, and OpenTelemetry Collector
+# Terminal 1 — NestJS API on http://localhost:4000 (health: /api/v1/health/live)
+pnpm --filter @ai-dlc/api build && pnpm --filter @ai-dlc/api start
+
+# Terminal 2 — React + MUI dashboard on http://localhost:5173
+pnpm --filter @ai-dlc/dashboard dev
+```
+
+### 6. Optional: Backing Services and Worker
+```bash
 docker compose -f infrastructure/docker/docker-compose.yml up -d postgres redis otel-collector
-
-# Verify containers are healthy
-docker compose -f infrastructure/docker/docker-compose.yml ps
-
-# Apply Prisma schema migrations + custom partial unique index & immutable audit triggers
 pnpm db:migrate
-```
-To stop backing services:
-```bash
-docker compose -f infrastructure/docker/docker-compose.yml down
+pnpm --filter @ai-dlc/worker build && pnpm --filter @ai-dlc/worker start   # needs Redis (REDIS_URL)
+docker compose -f infrastructure/docker/docker-compose.yml down             # stop services
 ```
 
-### What Is Runnable & Tested in Phase 1
-| Package / Script | What It Covers | Test Suite |
-| :--- | :--- | :--- |
-| `@ai-dlc/shared` | 22 workflow state enums, 11 agent roles, Zod v4 contracts, typed error hierarchy, 15+ pattern `RedactionEngine`, redacted Pino logger | `packages/shared/test/contracts.spec.ts`, `packages/shared/test/redaction.spec.ts` |
-| `@ai-dlc/database` | Prisma v7 native TS schema (16 models), SHA-256 audit hash chaining, ACID transactional state transitions & automatic stale-approval invalidation on new PR SHA | `packages/database/test/execution-transition.repository.spec.ts` |
-| `@ai-dlc/policy-engine` | 22×22 workflow transition contract, role-by-tool permission matrix, protected paths (`.github/**`, `CODEOWNERS`, `.env*`), sandbox command allowlist, changed-code diff coverage, 6 SHA-bound merge gate invariants | `packages/policy-engine/test/policy-engine.spec.ts` |
-| `@ai-dlc/ai-core` | OpenAI, Anthropic, and Google Gemini structured-output adapters, cross-provider `CODE_REVIEW` critic routing, `429`/`5xx` retries, bounded Zod schema-repair retries, token/USD budget ceilings, nonced `<untrusted_content>` prompt-injection fencing, OpenTelemetry + Langfuse v6 tracing | `packages/ai-core/test/ai-core.spec.ts` |
-| `infrastructure/scripts/verify-env.ts` | Boot-time environment validation CLI | `pnpm verify:env` |
+### 7. Optional: Production Images and Sandbox Isolation
+```bash
+docker build -f infrastructure/docker/Dockerfile.api       -t ai-dlc-api .
+docker build -f infrastructure/docker/Dockerfile.worker    -t ai-dlc-worker .
+docker build -f infrastructure/docker/Dockerfile.dashboard -t ai-dlc-dashboard .
+docker build -f infrastructure/docker/sandbox/Dockerfile.sandbox -t ai-dlc-sandbox .
+```
+All images run as non-root UID `10001` (the dashboard uses `nginx-unprivileged` on port `8080`). On Linux hosts with [gVisor](https://gvisor.dev) installed, use `GVisorSandboxDriver` instead of `DockerSandboxDriver` to run sandboxes under the `runsc` user-space kernel; call `isRuntimeAvailable()` at startup and fail closed if it returns `false`.
+
+### What Is Implemented and Tested
+| Phase | Area | Key Modules | Tests |
+| :--- | :--- | :--- | :--- |
+| 1 | Foundation | `@ai-dlc/shared`, `@ai-dlc/database`, `@ai-dlc/policy-engine`, `@ai-dlc/ai-core` | `packages/{shared,database,policy-engine,ai-core}/test` |
+| 2 | Jira integration | `JiraClient`, `jira-mcp.server.ts`, signed `POST /api/v1/webhooks/jira` | `jira.client.spec.ts`, `jira-mcp.server.spec.ts`, `jira-webhook.spec.ts` |
+| 3 | Requirement analysis | `JiraAgent`, `RequirementAnalysisAgent`, clarification loop, Groq adapter, dashboard | `requirement-analysis.agent.spec.ts`, `executions.spec.ts` |
+| 4 | Orchestration & repo intelligence | `repo-intel.skill.ts` (ripgrep + ts-morph), `ArchitectureAgent`, LangGraph `StateGraph`, BullMQ worker | `repo-intel.skill.spec.ts`, `architecture.agent.spec.ts`, `orchestrator.graph.spec.ts` |
+| 5 | GitHub & development | `DockerSandboxDriver`, `HostGitBridge`, `GitHubAppClient`, `DevelopmentAgent` | `execution-engine.spec.ts`, `github-app.client.spec.ts`, `development.agent.spec.ts` |
+| 6 | Testing & quality | `QualityGateRunner`, diff coverage, `TestingAgent`, bounded repair loop | `quality-engine.spec.ts`, `repair-loop.spec.ts` |
+| 7 | Security & review | Secret scanner, Semgrep SARIF parsing, audit delta, cross-provider `CodeReviewAgent` | `security-scanner.spec.ts`, `code-review.agent.spec.ts` |
+| 8 | PR & human approval | PR evidence renderer, `PullRequestAgent`, signed `POST /api/v1/webhooks/github` | `pull-request.agent.spec.ts`, `github-webhook.spec.ts` |
+| 9 | Merge & closure | SHA-locked merge, post-merge verify, `DocumentationAgent`, Jira closure | `documentation-and-merge.spec.ts`, `supervised-lifecycle.e2e.spec.ts` |
+| 10 | Production hardening | `GVisorSandboxDriver`, maintenance watchdogs, production Dockerfiles, eval & security suites | `gvisor-sandbox.spec.ts`, `maintenance-watchdogs.spec.ts`, `tests/evals`, `tests/security` |
+
+### Known Limitations (Read Before Production Use)
+- **Tested with mocks, not live end-to-end.** Every module has offline tests, but no run has yet gone end-to-end against a real Jira project, a real GitHub App installation, and real LLM providers. Do a supervised pilot on a throwaway repository first.
+- **Worker processors are still stubs.** The BullMQ intake/execution/maintenance workers acknowledge jobs but do not yet run the LangGraph pipeline or watchdogs. The watchdog *logic* (`apps/worker/src/schedulers/maintenance-watchdogs.ts`) is implemented and tested, but it is not yet scheduled as repeatable jobs or wired to Docker/Prisma/GitHub adapters.
+- **In-memory stores by default.** Tests and the local API use `InMemoryGovernanceStore` and an in-memory checkpointer; durable PostgreSQL persistence needs `pnpm db:migrate` plus wiring the Prisma-backed store.
+- **Offline evals check guardrails, not model quality.** `tests/evals` replays recorded model outputs to prove the scoring harness and deterministic guards work. Measuring real model accuracy requires an opt-in live eval run (see `docs/AI-EVALUATION-STRATEGY.md`).
+- **gVisor is Linux-only** and has not been exercised against a real `runsc` runtime in CI. Production Dockerfiles have not been built in CI yet.
 
 ---
 
 ## Project Status
 
-- **Phase 0 (Architecture & Documentation):** Completed & merged (`PR #1`).
-- **Phase 1 (Foundation — `AIDLC-101` – `AIDLC-105`):** Completed & merged (`PR #2`).
-- **Next Phase:** Phase 2 — Jira Integration (`packages/integrations`, `packages/skills`, `packages/mcp`, and `apps/api` signed webhook ingress).
+All ten roadmap phases have been implemented and merged (`PR #1` – `PR #11`), subject to the limitations above. Recommended next steps:
+1. Wire the worker processors to the orchestrator graph and schedule the maintenance watchdogs as BullMQ repeatable jobs.
+2. Replace in-memory stores with the Prisma-backed governance store and a PostgreSQL LangGraph checkpointer.
+3. Run a supervised pilot against a sandbox Jira project and test repository, with a live-model eval baseline.
+4. Add CI (GitHub Actions) that runs build/typecheck/lint/test and builds the production images.
