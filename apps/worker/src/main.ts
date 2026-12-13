@@ -48,14 +48,36 @@ async function bootstrap(): Promise<void> {
     { connection, concurrency: WORKER_CONCURRENCY.EXECUTION }
   );
 
+  const maintenanceWorker = new Worker(
+    QUEUE_NAMES.MAINTENANCE,
+    async (job) => {
+      logger.info(
+        { jobId: job.id, jobName: job.name },
+        'Processing maintenance watchdog job'
+      );
+      return { acknowledged: true, jobId: job.id };
+    },
+    { connection, concurrency: WORKER_CONCURRENCY.MAINTENANCE }
+  );
+
   logger.info(
-    { queues: [QUEUE_NAMES.INTAKE, QUEUE_NAMES.EXECUTION] },
+    {
+      queues: [
+        QUEUE_NAMES.INTAKE,
+        QUEUE_NAMES.EXECUTION,
+        QUEUE_NAMES.MAINTENANCE
+      ]
+    },
     'AI-DLC BullMQ Workers started'
   );
 
   const shutdown = async () => {
     logger.info('Shutting down AI-DLC workers gracefully');
-    await Promise.all([intakeWorker.close(), executionWorker.close()]);
+    await Promise.all([
+      intakeWorker.close(),
+      executionWorker.close(),
+      maintenanceWorker.close()
+    ]);
     await connection.quit();
     process.exit(0);
   };

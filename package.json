@@ -18,9 +18,11 @@
   "scripts": {
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
-    "lint": "eslint \"packages/*/src/**/*.ts\" \"packages/*/test/**/*.ts\" \"apps/*/src/**/*.ts\" \"apps/*/test/**/*.ts\" \"infrastructure/scripts/**/*.ts\"",
+    "lint": "eslint \"packages/*/src/**/*.ts\" \"packages/*/test/**/*.ts\" \"apps/*/src/**/*.ts\" \"apps/*/test/**/*.ts\" \"tests/**/*.ts\" \"infrastructure/scripts/**/*.ts\"",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:evals": "vitest run tests/evals",
+    "test:security": "vitest run tests/security",
     "db:generate": "pnpm --filter @ai-dlc/database db:generate",
     "db:migrate": "pnpm --filter @ai-dlc/database db:migrate",
     "verify:env": "tsx infrastructure/scripts/verify-env.ts"
