@@ -135,6 +135,7 @@ ai-dlc-agent/
 
 ### Architecture, Stack & Data
 - [SYSTEM-ARCHITECTURE.md](./docs/SYSTEM-ARCHITECTURE.md) — Control plane vs. execution plane, Mermaid diagrams, data flows, and component boundaries.
+- [APPLICATION-FLOW-DIAGRAM.md](./docs/APPLICATION-FLOW-DIAGRAM.md) — Detailed end-to-end flowchart, HTTP/Queue/MCP/Sandbox sequence diagrams, 22-state machine, and stage-to-code mapping (plus [static SVG](./docs/client-architecture-diagram.svg) and [interactive client presentation diagram](./docs/client-architecture-diagram.html)).
 - [TECHNOLOGY-STACK.md](./docs/TECHNOLOGY-STACK.md) — Technology choices, versions, communication patterns, and an **AI Application Engineering Concept Guide** for React/TypeScript developers.
 - [DATABASE-DESIGN.md](./docs/DATABASE-DESIGN.md) — Complete PostgreSQL/Prisma entity design, ER diagram, dual-state separation (LangGraph checkpoints vs. business/audit tables).
 - [API-DESIGN.md](./docs/API-DESIGN.md) — NestJS REST endpoints, SSE live streams, webhook verification contracts, and idempotency rules.
