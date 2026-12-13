@@ -18,6 +18,7 @@
   "dependencies": {
     "@ai-dlc/ai-core": "workspace:*",
     "@ai-dlc/database": "workspace:*",
+    "@ai-dlc/execution-engine": "workspace:*",
     "@ai-dlc/integrations": "workspace:*",
     "@ai-dlc/mcp": "workspace:*",
     "@ai-dlc/policy-engine": "workspace:*",

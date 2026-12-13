@@ -16,6 +16,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@ai-dlc/execution-engine": "workspace:*",
     "@ai-dlc/integrations": "workspace:*",
     "@ai-dlc/policy-engine": "workspace:*",
     "@ai-dlc/shared": "workspace:*",
