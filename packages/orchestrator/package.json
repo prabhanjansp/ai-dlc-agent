@@ -20,6 +20,7 @@
     "@ai-dlc/ai-core": "workspace:*",
     "@ai-dlc/database": "workspace:*",
     "@ai-dlc/policy-engine": "workspace:*",
+    "@ai-dlc/quality-engine": "workspace:*",
     "@ai-dlc/shared": "workspace:*",
     "@langchain/core": "^1.0.0",
     "@langchain/langgraph": "^1.0.0"

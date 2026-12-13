@@ -287,6 +287,9 @@ importers:
       '@ai-dlc/policy-engine':
         specifier: workspace:*
         version: link:../policy-engine
+      '@ai-dlc/quality-engine':
+        specifier: workspace:*
+        version: link:../quality-engine
       '@ai-dlc/shared':
         specifier: workspace:*
         version: link:../shared
@@ -299,6 +302,18 @@ importers:
 
   packages/policy-engine:
     dependencies:
+      '@ai-dlc/shared':
+        specifier: workspace:*
+        version: link:../shared
+
+  packages/quality-engine:
+    dependencies:
+      '@ai-dlc/execution-engine':
+        specifier: workspace:*
+        version: link:../execution-engine
+      '@ai-dlc/policy-engine':
+        specifier: workspace:*
+        version: link:../policy-engine
       '@ai-dlc/shared':
         specifier: workspace:*
         version: link:../shared
